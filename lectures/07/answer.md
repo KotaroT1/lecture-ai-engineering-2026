@@ -72,10 +72,14 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：既存のデプロイを使って、AWS アカウントの設定と Terraform state、公開画面、未認証 API、CloudWatch Logs を確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+  - 動作：2026-12-07 06:08 UTC のログで `Using model: us.amazon.nova-lite-v1:0`、入力 9 トークン・出力 95 トークン、Lambda 実行時間 3074.13 ms（請求対象 3434 ms、最大メモリ 90 MB）を確認。CloudFront の画面は HTTP 200、ログインなしの `POST /chat` は HTTP 401。
+  - 公開範囲：画面は CloudFront から HTTPS で公開される。S3 の画面バケット自体は非公開で、CloudFront からのみ読み取り可能。API は到達可能だが、`POST /chat` は Cognito 認証が必要。登録済み（`allowed_emails`）の利用者だけが招待でログインでき、自己サインアップは無効。ログイン前はチャット API を使えない。URL・アカウント ID・メールアドレスは記載しない。
+  - 構成：CloudFront（画面配信）→ 非公開 S3（画面ファイル）。Cognito（利用者認証）→ API Gateway REST API（`POST /chat` の Cognito authorizer）→ Lambda `simplechat-chat` → Amazon Bedrock `us.amazon.nova-lite-v1:0`。Lambda のログは CloudWatch Logs に保存。Terraform state は別の S3 バケットに保存。Terraform state list と設定でこれらのリソースを確認した。
+  - 月額試算：例として 100 人 × 1 日 10 回 × 20 日 = 20,000 質問/月とする。ログの 1 質問（入力 9・出力 95 トークン）を代表値と仮定し、Amazon Nova Lite の単価を入力 $0.06/100 万トークン、出力 $0.24/100 万トークンとして計算すると、20,000 × (9 × $0.06 + 95 × $0.24) ÷ 1,000,000 = **約 $0.47/月**。これは短い質問 1 件のログを使った推論料金だけの概算で、会話履歴による入力増加や Lambda・API Gateway・CloudFront・S3・CloudWatch Logs の料金は含まない。単価は [Amazon Bedrock の料金ページ](https://aws.amazon.com/bedrock/pricing/) を参照。
+- AI ツールを使った箇所と、自分で確かめた範囲：AI で構成と料金試算を整理した。AWS SSO でログイン後、設定済みアカウントとの一致、Terraform state list、画面の HTTP 200、未認証 API の HTTP 401、CloudWatch Logs のモデル・トークン数・実行時間を確認した。認証情報や URL は記録していない。
 - 気づき・疑問：
 
 ### 実装 の記録
