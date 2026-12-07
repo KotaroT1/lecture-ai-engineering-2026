@@ -66,7 +66,7 @@
 
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：Terraform の plan で適用前に作成・変更されるリソースを確認でき、実際に 36 個のリソースが作られることを把握できた。ログイン前のリクエストは API Gateway の Cognito 認証で 401 となり、認証がアプリ本体の Lambda より前に行われる点も確認できた。plan にはアカウント ID やメールアドレスなどが含まれるため、共有時のマスキングが重要だと感じた。
 
 ## 宿題
 
@@ -80,7 +80,7 @@
   - 構成：CloudFront（画面配信）→ 非公開 S3（画面ファイル）。Cognito（利用者認証）→ API Gateway REST API（`POST /chat` の Cognito authorizer）→ Lambda `simplechat-chat` → Amazon Bedrock `us.amazon.nova-lite-v1:0`。Lambda のログは CloudWatch Logs に保存。Terraform state は別の S3 バケットに保存。Terraform state list と設定でこれらのリソースを確認した。
   - 月額試算：例として 100 人 × 1 日 10 回 × 20 日 = 20,000 質問/月とする。ログの 1 質問（入力 9・出力 95 トークン）を代表値と仮定し、Amazon Nova Lite の単価を入力 $0.06/100 万トークン、出力 $0.24/100 万トークンとして計算すると、20,000 × (9 × $0.06 + 95 × $0.24) ÷ 1,000,000 = **約 $0.47/月**。これは短い質問 1 件のログを使った推論料金だけの概算で、会話履歴による入力増加や Lambda・API Gateway・CloudFront・S3・CloudWatch Logs の料金は含まない。単価は [Amazon Bedrock の料金ページ](https://aws.amazon.com/bedrock/pricing/) を参照。
 - AI ツールを使った箇所と、自分で確かめた範囲：AI で構成と料金試算を整理した。AWS SSO でログイン後、設定済みアカウントとの一致、Terraform state list、画面の HTTP 200、未認証 API の HTTP 401、CloudWatch Logs のモデル・トークン数・実行時間を確認した。認証情報や URL は記録していない。
-- 気づき・疑問：
+- 気づき・疑問：画面自体は誰でも開ける一方、チャット API は Cognito 認証で保護され、画面の配信と API 利用の公開範囲が分かれていることが分かった。推論料金の試算は短い質問1件のログをもとにしているため、会話履歴が長くなった場合や実際の利用量ではどの程度増えるかも確認したい。
 
 ### 実装 の記録
 
